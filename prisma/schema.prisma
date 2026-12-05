@@ -1,0 +1,131 @@
+// DecisionDesk schema. See docs/ERD.md for the diagram and the reasons behind each choice.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  TENANT_ADMIN
+  MEMBER
+}
+
+enum DecisionStatus {
+  PROPOSED
+  ACCEPTED
+  REJECTED
+  SUPERSEDED
+}
+
+enum VoteValue {
+  UP
+  DOWN
+}
+
+// ---------- Platform data (not tenant-owned) ----------
+
+model Plan {
+  id         String        @id @default(uuid()) @db.Uuid
+  name       String        @unique
+  priceCents Int           @default(0)
+  createdAt  DateTime      @default(now())
+  features   PlanFeature[]
+  tenants    Tenant[]
+
+  @@map("plans")
+}
+
+model Feature {
+  id          String        @id @default(uuid()) @db.Uuid
+  key         String        @unique
+  name        String
+  description String
+  plans       PlanFeature[]
+
+  @@map("features")
+}
+
+model PlanFeature {
+  planId    String  @db.Uuid
+  featureId String  @db.Uuid
+  plan      Plan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+  feature   Feature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@id([planId, featureId])
+  @@map("plan_features")
+}
+
+model Tenant {
+  id        String     @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String     @unique
+  planId    String     @db.Uuid
+  plan      Plan       @relation(fields: [planId], references: [id], onDelete: Restrict)
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  users     User[]
+  decisions Decision[]
+  votes     Vote[]
+
+  @@index([planId])
+  @@map("tenants")
+}
+
+// ---------- Tenant-owned data (always filtered by tenantId, see src/lib/tenantDb.ts) ----------
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  tenantId     String?    @db.Uuid // null only for the Super Admin
+  tenant       Tenant?    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         Role       @default(MEMBER)
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  decisions    Decision[]
+  votes        Vote[]
+
+  @@index([tenantId])
+  @@map("users")
+}
+
+model Decision {
+  id        String         @id @default(uuid()) @db.Uuid
+  tenantId  String         @db.Uuid
+  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  authorId  String         @db.Uuid
+  author    User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  title     String
+  context   String         @db.Text
+  outcome   String         @db.Text
+  status    DecisionStatus @default(PROPOSED)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  votes     Vote[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt(sort: Desc)])
+  @@map("decisions")
+}
+
+model Vote {
+  id         String    @id @default(uuid()) @db.Uuid
+  tenantId   String    @db.Uuid
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  decisionId String    @db.Uuid
+  decision   Decision  @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+  userId     String    @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  value      VoteValue
+  createdAt  DateTime  @default(now())
+
+  @@unique([decisionId, userId])
+  @@index([tenantId])
+  @@map("votes")
+}
