@@ -59,6 +59,11 @@ const DEMO_TENANTS: { name: string; slug: string; plan: string; decisions: SeedD
 
 const monthsAgoDate = (months: number, dayOffset: number) => {
   const date = new Date();
+  // This month's decisions are dated a few days back, never in the future
+  if (months === 0) {
+    date.setUTCDate(date.getUTCDate() - (dayOffset + 1));
+    return date;
+  }
   date.setUTCMonth(date.getUTCMonth() - months);
   date.setUTCDate(Math.min(27, 3 + dayOffset * 3));
   return date;
