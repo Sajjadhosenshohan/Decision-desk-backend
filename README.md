@@ -9,9 +9,22 @@ Multi-tenant SaaS backend for **DecisionDesk**, a shared log of team decisions (
 
 Frontend: [Decision-desk-frontend](https://github.com/Sajjadhosenshohan/Decision-desk-frontend)
 
+## Live
+
+| | URL |
+|---|---|
+| Frontend | https://decision-desk-frontend.vercel.app |
+| API base | https://decision-desk-backend.vercel.app/api/v1 |
+| Health check | https://decision-desk-backend.vercel.app/health |
+| API docs | [Postman collection](postman/DecisionDesk.postman_collection.json): import it and set `baseUrl` to the API base above |
+
+Sign-in accounts are listed under *Test accounts* below.
+
+
 ## Contents
 
-1. [Test accounts](#test-accounts)
+1. [Live](#live)
+2. [Test accounts](#test-accounts)
 2. [How multi-tenancy works](#how-multi-tenancy-works)
 3. [Plans and features](#plans-and-features)
 4. [Database schema](#database-schema)
