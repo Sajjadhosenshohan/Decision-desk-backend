@@ -9,6 +9,14 @@ Multi-tenant SaaS backend for **DecisionDesk**, a shared log of team decisions (
 
 Frontend: [Decision-desk-frontend](https://github.com/Sajjadhosenshohan/Decision-desk-frontend)
 
+## The problem it solves
+
+Teams make important decisions in chat threads and meetings: which database to use, who may approve payments, whether to drop a feature. Months later nobody remembers **why** it was decided, **who** decided, or whether it was **reversed**. New hires repeat old arguments and audits turn into archaeology.
+
+DecisionDesk is the single place where a team writes each decision down: the **context** (what situation led to it), the **outcome** (what was decided), the **owner**, and a **status** (proposed, accepted, rejected, superseded).
+
+It is built as a **multi-tenant SaaS**. Many companies (tenants) use one deployment and each sees only its own data. The platform owner sells **plans** (Free, Pro, Enterprise) and decides which modules each plan includes: voting, insights, CSV export. That is the part this project demonstrates: strict tenant isolation, role-based access, and plan-based feature gating enforced by the API.
+
 ## Live
 
 | | URL |
@@ -24,29 +32,41 @@ Sign-in accounts are listed under *Test accounts* below.
 ## Contents
 
 1. [Live](#live)
-2. [Test accounts](#test-accounts)
-2. [How multi-tenancy works](#how-multi-tenancy-works)
-3. [Plans and features](#plans-and-features)
-4. [Database schema](#database-schema)
-5. [API](#api)
-6. [Project structure](#project-structure)
-7. [Setup](#setup)
-8. [Deploy](#deploy)
-9. [Scaling notes](#scaling-notes)
+2. [The problem it solves](#the-problem-it-solves)
+3. [Test accounts](#test-accounts)
+4. [Try it in 5 minutes](#try-it-in-5-minutes)
+5. [How multi-tenancy works](#how-multi-tenancy-works)
+6. [Plans and features](#plans-and-features)
+7. [Database schema](#database-schema)
+8. [API](#api)
+9. [Project structure](#project-structure)
+10. [Setup](#setup)
+11. [Deploy](#deploy)
+12. [Scaling notes](#scaling-notes)
 
 ## Test accounts
 
-Created by `npm run db:seed`. Every demo user shares the password below.
+Created by `npm run db:seed`. Sign in at https://decision-desk-frontend.vercel.app (the login page also has one-click buttons).
 
-| Role | Email | Password | Workspace and plan |
-|---|---|---|---|
-| Super Admin | `superadmin@decisiondesk.dev` | `SuperAdmin-2027!` | Platform |
-| Tenant Admin | `admin@acme.test` | `Demo-2027-Pass` | Acme Corp, **Free** |
-| Member | `member@acme.test` | `Demo-2027-Pass` | Acme Corp, **Free** |
-| Tenant Admin | `admin@globex.test` | `Demo-2027-Pass` | Globex Ltd, **Pro** |
-| Member | `member@globex.test` | `Demo-2027-Pass` | Globex Ltd, **Pro** |
-| Tenant Admin | `admin@initech.test` | `Demo-2027-Pass` | Initech, **Enterprise** |
-| Member | `member@initech.test` | `Demo-2027-Pass` | Initech, **Enterprise** |
+| Role | Email | Password | Workspace and plan | What this account can do |
+|---|---|---|---|---|
+| **Super Admin** | `superadmin@decisiondesk.dev` | `SuperAdmin-2027!` | Platform | Create tenants, change a tenant's plan, suspend a tenant, switch features on or off per plan, open any workspace **read-only** |
+| **Tenant Admin** | `admin@acme.test` | `Demo-2027-Pass` | Acme Corp, **Free** | Manage the team, record and edit decisions, change status, delete. No voting, insights or export (plan) |
+| Member | `member@acme.test` | `Demo-2027-Pass` | Acme Corp, **Free** | Record decisions, edit own ones. Cannot change status or manage the team |
+| **Tenant Admin** | `admin@globex.test` | `Demo-2027-Pass` | Globex Ltd, **Pro** | Everything an admin can, plus **voting** and **insights** |
+| Member | `member@globex.test` | `Demo-2027-Pass` | Globex Ltd, **Pro** | Record decisions, **vote**, see **insights** |
+| **Tenant Admin** | `admin@initech.test` | `Demo-2027-Pass` | Initech, **Enterprise** | Everything, plus **CSV export** |
+| Member | `member@initech.test` | `Demo-2027-Pass` | Initech, **Enterprise** | Record decisions, vote, insights, export |
+
+Three tenants on three different plans, as the brief asks. A Member can never manage the team or move a decision's status, whatever the plan.
+
+## Try it in 5 minutes
+
+1. **Plan gating.** Sign in as `admin@acme.test` (Free). Decisions work. The sidebar shows a lock on *Insights*, the voting panel is locked, *Export CSV* is disabled. Sign in as `admin@globex.test` (Pro): voting and insights work, export is locked. Sign in as `admin@initech.test` (Enterprise): export downloads a CSV.
+2. **Roles.** Sign in as `member@globex.test`. There is no *Team* page and no status or delete buttons. Sign in as `admin@globex.test` and you have them.
+3. **Switching a feature live.** Sign in as the Super Admin, open *Plans and features*, switch **CSV export** on for **Pro**. In another browser sign in as `admin@globex.test`: export now works, with no new login. Switch it off again.
+4. **Tenant switching.** As Super Admin open *Tenants*, choose **Open workspace** on Acme. You see Acme's data with a read-only banner. Any write is refused by the API.
+5. **Isolation.** In Postman, run the *8 Isolation checks* folder: a Globex token asking for an Acme decision gets **404**, as if it did not exist.
 
 ## How multi-tenancy works
 
