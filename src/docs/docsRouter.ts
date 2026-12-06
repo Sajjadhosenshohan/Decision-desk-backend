@@ -3,7 +3,8 @@ import { openApiSpec } from "./openapi";
 
 // Swagger UI is loaded from a CDN, so the project needs no extra dependency.
 const SWAGGER_VERSION = "5.17.14";
-const CDN = `https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/${SWAGGER_VERSION}`;
+const CDN_ORIGIN = "https://cdnjs.cloudflare.com";
+const CDN = `${CDN_ORIGIN}/ajax/libs/swagger-ui/${SWAGGER_VERSION}`;
 
 const page = `<!doctype html>
 <html lang="en">
@@ -27,11 +28,12 @@ const initScript = `window.ui = SwaggerUIBundle({
   tryItOutEnabled: true,
 });`;
 
-// Helmet's default policy blocks the CDN, so these routes get a narrow policy of their own.
+// Helmet's default policy blocks the CDN, so this page gets its own policy. A CSP source with a path only
+// matches that exact path, so the CDN origin is allowed instead.
 const allowSwaggerAssets = (res: Response) => {
   res.setHeader(
     "Content-Security-Policy",
-    `default-src 'self'; script-src 'self' ${CDN}; style-src 'self' 'unsafe-inline' ${CDN}; img-src 'self' data: https:; connect-src 'self'`
+    `default-src 'self'; script-src 'self' ${CDN_ORIGIN}; style-src 'self' 'unsafe-inline' ${CDN_ORIGIN}; img-src 'self' data: https:; connect-src 'self'`
   );
 };
 
