@@ -1,7 +1,8 @@
 // DecisionDesk schema. See docs/ERD.md for the diagram and the reasons behind each choice.
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {

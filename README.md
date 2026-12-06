@@ -137,19 +137,24 @@ npm test                    # integration tests (needs the seeded database)
 
 In `.env`, wrap a password in quotes if it contains `#`, otherwise everything after it is treated as a comment.
 
-## Deploy
+## Deploy (Vercel)
 
-**Database:** create a free PostgreSQL on Neon, Supabase, Render or Railway and copy its connection string.
+The API runs as one Vercel Function: `api/index.ts` exports the Express app and `vercel.json` rewrites every path to it.
 
-**API on Render** (Web Service from the backend repo):
+1. **Database:** in the Vercel dashboard open *Storage*, create a **Neon** (PostgreSQL) database and connect it to this project. Vercel adds `DATABASE_URL` and `DATABASE_URL_UNPOOLED` for you.
+2. **Environment variables** on the project:
 
-| Setting | Value |
+| Name | Value |
 |---|---|
-| Build command | `npm ci && npm run build && npm run db:deploy` |
-| Start command | `npm start` |
-| Environment | `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS` (the frontend URL), `TRUST_PROXY=1`, `NODE_ENV=production` |
+| `JWT_SECRET` | 32+ random characters |
+| `NODE_ENV` | `production` |
+| `TRUST_PROXY` | `1` |
+| `CORS_ORIGINS` | the frontend URL |
+| `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`, `DEMO_PASSWORD` | used by the seed |
+| `RUN_SEED` | `true` for the first deployment only |
 
-Then run `npm run db:seed` once against the production database (Render shell, or locally with the production `DATABASE_URL`).
+3. Every build runs `scripts/vercel-build.sh`: generate the Prisma client, `prisma migrate deploy` (over the unpooled connection), then the seed when `RUN_SEED=true`.
+4. After the first successful deployment set `RUN_SEED` back to `false`.
 
 ## Scaling notes
 
