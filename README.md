@@ -41,7 +41,7 @@ Sign-in accounts are listed under *Test accounts* below.
 8. [API](#api)
 9. [Project structure](#project-structure)
 10. [Setup](#setup)
-11. [Deploy](#deploy)
+11. [Deploy](#deploy-vercel)
 12. [Scaling notes](#scaling-notes)
 
 ## Test accounts
