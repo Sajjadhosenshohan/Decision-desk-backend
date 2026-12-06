@@ -6,6 +6,7 @@ import config from "./config";
 import router from "./app/routes";
 import GlobalErrorHandler from "./app/middlewares/globalErrorHandler";
 import rateLimiter from "./app/middlewares/rateLimiter";
+import docsRouter from "./docs/docsRouter";
 
 const app: Application = express();
 
@@ -24,6 +25,9 @@ app.use(express.urlencoded({ extended: true, limit: "10kb" }));
 app.get("/health", (_req: Request, res: Response) => {
   res.status(httpStatus.OK).json({ success: true, message: "API is running" });
 });
+
+// Interactive API docs (Swagger UI) and the OpenAPI JSON behind it
+app.use(docsRouter);
 
 // Global per-IP limit for the whole API. Login adds a stricter limit on top.
 app.use("/api", rateLimiter(config.rate_limit.api_window_minutes, config.rate_limit.api_max_requests));
